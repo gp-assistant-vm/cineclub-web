@@ -124,5 +124,8 @@
   "calendar.free": "Libre",
   "calendar.taken": "Ocupado",
   "calendar.blocked": "Margen 3h",
-  "calendar.pickSlotHint": "Toca un horario libre para seleccionarlo o una película para reservar."
+  "calendar.pickSlotHint": "Toca un horario libre para seleccionarlo o una película para reservar.",
+  "post.slotLabel": "Horario Disponible",
+  "post.pickSlotBtn": "Elegir fecha y hora en calendario",
+  "post.pickSlotModalTitle": "Elige un Horario Disponible"
 }

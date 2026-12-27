@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Search, Sparkles, Upload } from 'lucide-react';
-import { Button, Card, ScheduleCalendar, Text, TextInput } from '~/components';
+import { Calendar, Search, Sparkles, Upload } from 'lucide-react';
+import { BottomSheetModal, Button, Card, ScheduleCalendar, Text, TextInput } from '~/components';
 import { useI18n } from '~/i18n';
 import {
   SUGGESTED_POSTERS,
@@ -22,7 +22,7 @@ export interface PostEventPageProps {
 }
 
 export const PostEventPage = ({ user, existingMovies = [], initialDate, initialTime, onCreated, onCancel }: PostEventPageProps) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [posterQuery, setPosterQuery] = useState('');
   const [posterResults, setPosterResults] = useState<PosterResult[]>(SUGGESTED_POSTERS);
   const [searching, setSearching] = useState(false);
@@ -33,8 +33,9 @@ export const PostEventPage = ({ user, existingMovies = [], initialDate, initialT
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('Action');
   const todayIso = new Date().toISOString().split('T')[0];
-  const [eventDate, setEventDate] = useState(initialDate || todayIso);
-  const [time, setTime] = useState(initialTime || '20:00');
+  const [eventDate, setEventDate] = useState(initialDate || '');
+  const [time, setTime] = useState(initialTime || '');
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -42,24 +43,34 @@ export const PostEventPage = ({ user, existingMovies = [], initialDate, initialT
     const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10) || 0);
     return h * 60 + m;
   };
-  const pickedPreview = new Date(`${eventDate}T12:00:00`);
-  const previewDateLabel = pickedPreview.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const candidateMins = toMinutes(time);
   let conflictingSlot: { title: string; time: string } | null = null;
-  for (const m of existingMovies) {
-    for (const s of m.schedules) {
-      const sameDay =
-        (s as { date?: string }).date === eventDate ||
-        s.label.includes(previewDateLabel) ||
-        (eventDate === todayIso && s.day === 'today');
-      if (sameDay && Math.abs(candidateMins - toMinutes(s.time)) < 180) {
-        conflictingSlot = { title: m.title, time: s.time };
-        break;
+  if (eventDate && time) {
+    const pickedPreview = new Date(`${eventDate}T12:00:00`);
+    const previewDateLabel = pickedPreview.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const candidateMins = toMinutes(time);
+    for (const m of existingMovies) {
+      for (const s of m.schedules) {
+        const sameDay =
+          (s as { date?: string }).date === eventDate ||
+          s.label.includes(previewDateLabel) ||
+          (eventDate === todayIso && s.day === 'today');
+        if (sameDay && Math.abs(candidateMins - toMinutes(s.time)) < 180) {
+          conflictingSlot = { title: m.title, time: s.time };
+          break;
+        }
       }
+      if (conflictingSlot) break;
     }
-    if (conflictingSlot) break;
   }
   const isSlotTaken = Boolean(conflictingSlot);
+  const hasSlot = Boolean(eventDate && time);
+  const formattedSlotLabel = hasSlot
+    ? `${new Date(`${eventDate}T12:00:00`).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      })} · ${time}`
+    : '';
 
   const handleSearchPosters = async () => {
     setSearching(true);
@@ -70,7 +81,7 @@ export const PostEventPage = ({ user, existingMovies = [], initialDate, initialT
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || isSlotTaken) return;
+    if (!title.trim() || !hasSlot || isSlotTaken) return;
     setSaving(true);
 
     const enriched = await enrichMovieMedia(title.trim(), customUrl.trim() || selectedPoster);
@@ -197,33 +208,18 @@ export const PostEventPage = ({ user, existingMovies = [], initialDate, initialT
                   </select>
                 </label>
 
-                <TextInput
-                  label={t('post.day')}
-                  type="date"
-                  min={todayIso}
-                  required
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
-                />
+                <label className="cc-select-field">
+                  <span>{t('post.slotLabel')}</span>
+                  <button
+                    type="button"
+                    className={`cc-slot-picker-btn ${hasSlot ? 'selected' : 'placeholder'}`}
+                    onClick={() => setCalendarOpen(true)}
+                  >
+                    <span>{hasSlot ? formattedSlotLabel : t('post.pickSlotBtn')}</span>
+                    <Calendar size={16} />
+                  </button>
+                </label>
               </div>
-
-              <ScheduleCalendar
-                movies={existingMovies}
-                selectedDate={eventDate}
-                selectedTime={time}
-                onSelectFreeSlot={(d, tm) => {
-                  setEventDate(d);
-                  setTime(tm);
-                }}
-              />
-
-              <TextInput
-                label={t('post.showtime')}
-                type="time"
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
 
               <label className="cc-select-field">
                 <span>{t('post.notes')}</span>
@@ -249,12 +245,31 @@ export const PostEventPage = ({ user, existingMovies = [], initialDate, initialT
             <Button
               type="submit"
               title={saving ? t('post.publishing') : t('post.publish')}
-              disabled={saving || isSlotTaken}
+              disabled={saving || !hasSlot || isSlotTaken}
               icon={<Upload size={16} />}
             />
           </div>
         </form>
       </Card>
+
+      <BottomSheetModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        title={t('post.pickSlotModalTitle')}
+        eyebrow={t('calendar.eyebrow')}
+        wide
+      >
+        <ScheduleCalendar
+          movies={existingMovies}
+          selectedDate={eventDate}
+          selectedTime={time}
+          onSelectFreeSlot={(d, tm) => {
+            setEventDate(d);
+            setTime(tm);
+            setCalendarOpen(false);
+          }}
+        />
+      </BottomSheetModal>
     </div>
   );
 };

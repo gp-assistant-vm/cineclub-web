@@ -124,5 +124,8 @@
   "calendar.free": "Free",
   "calendar.taken": "Taken",
   "calendar.blocked": "3h Buffer",
-  "calendar.pickSlotHint": "Tap a free slot to select it or tap a movie to book seats."
+  "calendar.pickSlotHint": "Tap a free slot to select it or tap a movie to book seats.",
+  "post.slotLabel": "Available Slot",
+  "post.pickSlotBtn": "Choose date & time in calendar",
+  "post.pickSlotModalTitle": "Choose an Available Slot"
 }

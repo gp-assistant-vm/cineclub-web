@@ -721,6 +721,37 @@ textarea {
   font-weight: 400;
 }
 
+.cc-slot-picker-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cc-slot-picker-btn:hover {
+  border-color: var(--accent);
+}
+
+.cc-slot-picker-btn.selected {
+  border-color: rgba(245, 197, 24, 0.7);
+  background: rgba(245, 197, 24, 0.08);
+}
+
+.cc-slot-picker-btn.placeholder {
+  color: var(--muted);
+}
+
 /* Tickets */
 .cc-ticket-row {
   display: flex;
