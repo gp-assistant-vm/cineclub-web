@@ -3,6 +3,7 @@ export * from './BottomTabBar';
 export * from './Button';
 export * from './Card';
 export * from './Page';
+export * from './ScheduleCalendar';
 export * from './SpinnerScreen';
 export * from './StatusStamp';
 export * from './Text';

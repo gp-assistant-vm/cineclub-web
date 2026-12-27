@@ -114,5 +114,15 @@
   "pdf.noCharge": "Sin costo de boleto",
   "pdf.footer": "Presenta este pase imprimible en la entrada • CineClub",
   "pdf.cutHere": "CORTAR AQUÍ PARA BOLETO INDIVIDUAL",
-  "post.slotTaken": "Conflicto con \"{title}\" ({time}): debe haber al menos 3 horas entre funciones."
+  "post.slotTaken": "Conflicto con \"{title}\" ({time}): debe haber al menos 3 horas entre funciones.",
+  "nav.calendar": "Calendario",
+  "calendar.eyebrow": "DISPONIBILIDAD DE SALA",
+  "calendar.title": "Calendario de Horarios",
+  "calendar.subtitle": "Consulta horarios libres, funciones programadas y el margen de 3 horas.",
+  "calendar.prevWeek": "Anterior",
+  "calendar.nextWeek": "Siguiente",
+  "calendar.free": "Libre",
+  "calendar.taken": "Ocupado",
+  "calendar.blocked": "Margen 3h",
+  "calendar.pickSlotHint": "Toca un horario libre para seleccionarlo o una película para reservar."
 }

@@ -114,5 +114,15 @@
   "pdf.noCharge": "No ticket charge",
   "pdf.footer": "Present this printable pass at the door • CineClub",
   "pdf.cutHere": "CUT HERE FOR SEPARATE TICKET",
-  "post.slotTaken": "Conflicts with \"{title}\" ({time}): screenings must be at least 3 hours apart."
+  "post.slotTaken": "Conflicts with \"{title}\" ({time}): screenings must be at least 3 hours apart.",
+  "nav.calendar": "Calendar",
+  "calendar.eyebrow": "ROOM AVAILABILITY",
+  "calendar.title": "Schedule Calendar",
+  "calendar.subtitle": "Check free slots, scheduled movies, and the 3-hour buffer.",
+  "calendar.prevWeek": "Prev",
+  "calendar.nextWeek": "Next",
+  "calendar.free": "Free",
+  "calendar.taken": "Taken",
+  "calendar.blocked": "3h Buffer",
+  "calendar.pickSlotHint": "Tap a free slot to select it or tap a movie to book seats."
 }

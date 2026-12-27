@@ -4,6 +4,7 @@ import { useI18n } from '~/i18n';
 import { fetchMovies, fetchReservations } from '~/services';
 import type { AppTab, MovieEvent, SeatReservation, UserProfile } from '~/types';
 import { BookingModal } from '../booking/BookingModal';
+import { CalendarPage } from '../calendar/CalendarPage';
 import { PostEventPage } from '../post/PostEventPage';
 import { SchedulesPage } from '../schedules/SchedulesPage';
 import { TicketsPage } from '../tickets/TicketsPage';
@@ -22,6 +23,7 @@ export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
   const [loading, setLoading] = useState(true);
   const [selectedMovie, setSelectedMovie] = useState<MovieEvent | null>(null);
   const [toast, setToast] = useState('');
+  const [prefillSlot, setPrefillSlot] = useState<{ date: string; time: string } | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -68,10 +70,23 @@ export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
           />
         )}
 
+        {activeTab === 'calendar' && (
+          <CalendarPage
+            movies={movies}
+            onSelectMovie={(m) => setSelectedMovie(m)}
+            onSelectFreeSlot={(date, time) => {
+              setPrefillSlot({ date, time });
+              setActiveTab('post');
+            }}
+          />
+        )}
+
         {activeTab === 'post' && (
           <PostEventPage
             user={user}
             existingMovies={movies}
+            initialDate={prefillSlot?.date}
+            initialTime={prefillSlot?.time}
             onCreated={async (created) => {
               await refreshData();
               setActiveTab('schedules');

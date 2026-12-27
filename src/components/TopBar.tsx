@@ -47,6 +47,7 @@ export const TopBar = ({
           {(
             [
               { id: 'schedules', label: t('nav.schedules') },
+              { id: 'calendar', label: t('nav.calendar') },
               { id: 'post', label: t('nav.post') },
               { id: 'tickets', label: t('nav.tickets') },
             ] as const

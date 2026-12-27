@@ -1,4 +1,4 @@
-import { Calendar, Plus, Ticket } from 'lucide-react';
+import { CalendarDays, Film, Plus, Ticket } from 'lucide-react';
 import { useI18n } from '~/i18n';
 import type { AppTab } from '~/types';
 
@@ -11,14 +11,23 @@ export interface BottomTabBarProps {
 export const BottomTabBar = ({ activeTab, onSelectTab, ticketCount = 0 }: BottomTabBarProps) => {
   const { t } = useI18n();
   return (
-    <nav className="cc-bottom-bar" aria-label="Mobile navigation">
+    <nav className="cc-bottom-bar" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }} aria-label="Mobile navigation">
       <button
         type="button"
         className={`cc-bottom-btn ${activeTab === 'schedules' ? 'active' : ''}`}
         onClick={() => onSelectTab('schedules')}
       >
-        <Calendar size={20} />
+        <Film size={20} />
         <span>{t('nav.schedules')}</span>
+      </button>
+
+      <button
+        type="button"
+        className={`cc-bottom-btn ${activeTab === 'calendar' ? 'active' : ''}`}
+        onClick={() => onSelectTab('calendar')}
+      >
+        <CalendarDays size={20} />
+        <span>{t('nav.calendar')}</span>
       </button>
 
       <button

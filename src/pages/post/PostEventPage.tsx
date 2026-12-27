@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Search, Sparkles, Upload } from 'lucide-react';
-import { Button, Card, Text, TextInput } from '~/components';
+import { Button, Card, ScheduleCalendar, Text, TextInput } from '~/components';
 import { useI18n } from '~/i18n';
 import {
   SUGGESTED_POSTERS,
@@ -15,11 +15,13 @@ import type { MovieEvent, UserProfile } from '~/types';
 export interface PostEventPageProps {
   user: UserProfile;
   existingMovies?: MovieEvent[];
+  initialDate?: string;
+  initialTime?: string;
   onCreated: (movie: MovieEvent) => void;
   onCancel: () => void;
 }
 
-export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }: PostEventPageProps) => {
+export const PostEventPage = ({ user, existingMovies = [], initialDate, initialTime, onCreated, onCancel }: PostEventPageProps) => {
   const { t } = useI18n();
   const [posterQuery, setPosterQuery] = useState('');
   const [posterResults, setPosterResults] = useState<PosterResult[]>(SUGGESTED_POSTERS);
@@ -31,8 +33,8 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('Action');
   const todayIso = new Date().toISOString().split('T')[0];
-  const [eventDate, setEventDate] = useState(todayIso);
-  const [time, setTime] = useState('20:00');
+  const [eventDate, setEventDate] = useState(initialDate || todayIso);
+  const [time, setTime] = useState(initialTime || '20:00');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -204,6 +206,16 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
                   onChange={(e) => setEventDate(e.target.value)}
                 />
               </div>
+
+              <ScheduleCalendar
+                movies={existingMovies}
+                selectedDate={eventDate}
+                selectedTime={time}
+                onSelectFreeSlot={(d, tm) => {
+                  setEventDate(d);
+                  setTime(tm);
+                }}
+              />
 
               <TextInput
                 label={t('post.showtime')}

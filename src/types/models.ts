@@ -5,6 +5,7 @@ export interface UserProfile {
 
 export interface MovieSchedule {
   day: 'today' | 'tomorrow' | 'weekend';
+  date?: string;
   time: string;
   label: string;
 }
@@ -37,4 +38,4 @@ export interface SeatReservation {
 }
 
 export type TimeFilter = 'all' | 'today' | 'tonight' | 'tomorrow' | 'weekend';
-export type AppTab = 'schedules' | 'post' | 'tickets';
+export type AppTab = 'schedules' | 'calendar' | 'post' | 'tickets';
