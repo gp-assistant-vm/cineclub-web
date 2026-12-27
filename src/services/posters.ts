@@ -28,12 +28,32 @@ export interface PosterResult {
 }
 
 export const SUGGESTED_POSTERS: PosterResult[] = [
-  { title: 'Interstellar', url: makeSvgPoster('Interstellar', 'Sci-Fi', '#0f172a', '#1e3a8a') },
-  { title: 'Inception', url: makeSvgPoster('Inception', 'Sci-Fi', '#1f2937', '#4b5563') },
-  { title: 'Parasite', url: makeSvgPoster('Parasite', 'Drama', '#14532d', '#052e16') },
-  { title: 'Whiplash', url: makeSvgPoster('Whiplash', 'Drama', '#451a03', '#92400e') },
-  { title: 'Blade Runner 2049', url: makeSvgPoster('Blade Runner 2049', 'Sci-Fi', '#7c2d12', '#0f172a') },
-  { title: 'Everything Everywhere', url: makeSvgPoster('Everything Everywhere', 'Action', '#581c87', '#be185d') },
+  {
+    title: 'Interstellar',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video5/v4/94/0b/4e/940b4e58-6628-dfb4-2565-5521c11dcdd4/pr_source.lsr/600x900bb.jpg',
+    trailerUrl: 'https://video-ssl.itunes.apple.com/itunes-assets/Video111/v4/54/b7/37/54b737f0-63c2-77ed-44b3-4f7e2d34f386/mzvf_806821658861734960.640x354.h264lc.U.p.m4v',
+  },
+  {
+    title: 'Dune: Part Two',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/71/a8/31/71a8312e-a20a-29b2-af70-5cab08908657/aca7621e-74e7-419a-96cd-5aaff99fb0cc_DUNE_PART2_V_DD_KA_TT_2000x3000_300dpi_EN-srgb.lsr/600x900bb.jpg',
+  },
+  {
+    title: 'The Batman',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video116/v4/f6/7f/d8/f67fd824-b916-253c-61e7-5cbc659b8412/pr_source.lsr/600x900bb.jpg',
+  },
+  {
+    title: 'The Amazing Spider-Man',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/92/49/ed/9249eddf-735a-1465-a757-551095cb17aa/DP_10224160_AMAZINGSPIDER-MAN2THE_2000x3000_20THANNIVERSARYKeyArt.jpg/600x900bb.jpg',
+  },
+  {
+    title: 'Across the Spider-Verse',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/5e/88/10/5e8810c1-9025-b950-8dae-cfdcb7dbd75f/DP_10232262_SPIDER-MANACROSSTHESPIDER-VERSE_2000x3000_PURPLEHUEKeyArt.jpg/600x900bb.jpg',
+  },
+  {
+    title: 'Superman: Man of Tomorrow',
+    url: 'https://is1-ssl.mzstatic.com/image/thumb/Video123/v4/23/ff/43/23ff43e0-43c5-28ed-36f7-448923fbb2a7/pr_source.jpg/600x900bb.jpg',
+    trailerUrl: 'https://video-ssl.itunes.apple.com/itunes-assets/Video114/v4/04/64/9b/04649bab-6125-2913-b653-ffd7db561dbe/mzvf_7499864671000045183.640x480.h264lc.U.p.m4v',
+  },
 ];
 
 export async function searchWebPosters(query: string): Promise<PosterResult[]> {
@@ -64,10 +84,6 @@ export async function searchWebPosters(query: string): Promise<PosterResult[]> {
   ];
 }
 
-/**
- * Deterministic media enrichment loop: fetches portrait poster + trailer video URL
- * for any published movie title without requiring an LLM.
- */
 export async function enrichMovieMedia(
   title: string,
   existingPoster?: string,
@@ -80,12 +96,16 @@ export async function enrichMovieMedia(
       );
       const data = await res.json();
       const hits = (data.results || []) as Array<{
+        kind?: string;
         trackName?: string;
         artworkUrl100?: string;
         previewUrl?: string;
       }>;
-      const movies = hits.filter((h: any) => h.kind === 'feature-movie');
-      const withTrailer = movies.find((h) => h.previewUrl && h.artworkUrl100) || movies[0] || hits.find((h) => h.artworkUrl100);
+      const movies = hits.filter((h) => h.kind === 'feature-movie');
+      const withTrailer =
+        movies.find((h) => h.previewUrl && h.artworkUrl100) ||
+        movies[0] ||
+        hits.find((h) => h.artworkUrl100);
       if (withTrailer) {
         return {
           posterUrl:
@@ -118,8 +138,7 @@ export const SEED_MOVIES: MovieEvent[] = [
     hostEmail: 'alex@cineclub.app',
     isCommunity: false,
     description: 'Special 4K restoration screening in our 24-seat private screening room.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video125/v4/54/a7/d1/54a7d1e1-3e3f-9d90-2413-02f1098229d5/contsched.wryxhjzk.lsr/400x600bb.jpg',
+    poster: SUGGESTED_POSTERS[3].url,
     fallbackPoster: makeSvgPoster('Spider-Man', 'Action • IMAX', '#1d2671', '#c33764'),
     backdrop: makeSvgPoster('The Amazing Spider-Man', 'Featured Screening', '#161b33', '#7a1c38'),
     schedules: [

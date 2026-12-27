@@ -88,6 +88,12 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
               placeholder={t('post.searchPlaceholder')}
               value={posterQuery}
               onChange={(e) => setPosterQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleSearchPosters();
+                }
+              }}
             />
             <Button
               title={searching ? t('post.searching') : t('post.searchBtn')}
