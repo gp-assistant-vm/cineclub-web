@@ -113,5 +113,6 @@
   "pdf.confirmed": "CONFIRMED",
   "pdf.noCharge": "No ticket charge",
   "pdf.footer": "Present this printable pass at the door • CineClub",
-  "pdf.cutHere": "CUT HERE FOR SEPARATE TICKET"
+  "pdf.cutHere": "CUT HERE FOR SEPARATE TICKET",
+  "post.slotTaken": "This date & time slot is already taken by another movie."
 }

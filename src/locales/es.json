@@ -113,5 +113,6 @@
   "pdf.confirmed": "CONFIRMADO",
   "pdf.noCharge": "Sin costo de boleto",
   "pdf.footer": "Presenta este pase imprimible en la entrada • CineClub",
-  "pdf.cutHere": "CORTAR AQUÍ PARA BOLETO INDIVIDUAL"
+  "pdf.cutHere": "CORTAR AQUÍ PARA BOLETO INDIVIDUAL",
+  "post.slotTaken": "Este horario ya está ocupado por otra película."
 }

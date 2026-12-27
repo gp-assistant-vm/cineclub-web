@@ -14,11 +14,12 @@ import type { MovieEvent, UserProfile } from '~/types';
 
 export interface PostEventPageProps {
   user: UserProfile;
+  existingMovies?: MovieEvent[];
   onCreated: (movie: MovieEvent) => void;
   onCancel: () => void;
 }
 
-export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps) => {
+export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }: PostEventPageProps) => {
   const { t } = useI18n();
   const [posterQuery, setPosterQuery] = useState('');
   const [posterResults, setPosterResults] = useState<PosterResult[]>(SUGGESTED_POSTERS);
@@ -29,10 +30,18 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
 
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('Action');
-  const [day, setDay] = useState<'today' | 'tomorrow' | 'weekend'>('today');
+  const todayIso = new Date().toISOString().split('T')[0];
+  const [eventDate, setEventDate] = useState(todayIso);
   const [time, setTime] = useState('20:00');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const pickedPreview = new Date(`${eventDate}T12:00:00`);
+  const previewDateLabel = pickedPreview.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const candidateLabel = `${previewDateLabel} ${time}`;
+  const isSlotTaken = existingMovies.some((m) =>
+    m.schedules.some((s) => s.label === candidateLabel || (s.time === time && (s.label.includes(previewDateLabel) || (eventDate === todayIso && s.day === 'today')))),
+  );
 
   const handleSearchPosters = async () => {
     setSearching(true);
@@ -43,15 +52,19 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || isSlotTaken) return;
     setSaving(true);
 
     const enriched = await enrichMovieMedia(title.trim(), customUrl.trim() || selectedPoster);
     const fallback = makeSvgPoster(title.trim(), genre, '#3b0764', '#111827');
     const poster = enriched.posterUrl || fallback;
     const trailerUrl = selectedTrailer || enriched.trailerUrl;
-    const dayPrefix =
-      day === 'today' ? t('post.dayToday') : day === 'tomorrow' ? t('post.dayTomorrow') : t('post.dayWeekend');
+    const picked = new Date(`${eventDate}T12:00:00`);
+    const todayMid = new Date(`${todayIso}T12:00:00`);
+    const diffDays = Math.round((picked.getTime() - todayMid.getTime()) / 86400000);
+    const derivedDay: 'today' | 'tomorrow' | 'weekend' =
+      diffDays <= 0 ? 'today' : diffDays === 1 ? 'tomorrow' : 'weekend';
+    const dateLabel = picked.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
     const created = await createMovieEvent({
       title: title.trim(),
@@ -63,7 +76,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
       poster,
       fallbackPoster: fallback,
       trailerUrl,
-      schedules: [{ day, time, label: `${dayPrefix} ${time}` }],
+      schedules: [{ day: derivedDay, time, label: `${dateLabel} ${time}` }],
     });
     setSaving(false);
     onCreated(created);
@@ -166,17 +179,14 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                   </select>
                 </label>
 
-                <label className="cc-select-field">
-                  <span>{t('post.day')}</span>
-                  <select
-                    value={day}
-                    onChange={(e) => setDay(e.target.value as 'today' | 'tomorrow' | 'weekend')}
-                  >
-                    <option value="today">{t('post.dayToday')}</option>
-                    <option value="tomorrow">{t('post.dayTomorrow')}</option>
-                    <option value="weekend">{t('post.dayWeekend')}</option>
-                  </select>
-                </label>
+                <TextInput
+                  label={t('post.day')}
+                  type="date"
+                  min={todayIso}
+                  required
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                />
               </div>
 
               <TextInput
@@ -197,6 +207,8 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                 />
               </label>
 
+              {isSlotTaken && <div className="cc-error-box">{t('post.slotTaken')}</div>}
+
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#9ca3af' }}>
                 <Sparkles size={14} color="#f5c518" />
                 <span>{t('post.enrichHint')}</span>
@@ -209,7 +221,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
             <Button
               type="submit"
               title={saving ? t('post.publishing') : t('post.publish')}
-              disabled={saving}
+              disabled={saving || isSlotTaken}
               icon={<Upload size={16} />}
             />
           </div>

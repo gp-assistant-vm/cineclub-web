@@ -71,6 +71,7 @@ export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
         {activeTab === 'post' && (
           <PostEventPage
             user={user}
+            existingMovies={movies}
             onCreated={async (created) => {
               await refreshData();
               setActiveTab('schedules');
