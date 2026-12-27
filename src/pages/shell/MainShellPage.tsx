@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BottomTabBar, Page, SpinnerScreen, TopBar } from '~/components';
+import { fetchMovies, fetchReservations } from '~/services';
+import type { AppTab, MovieEvent, SeatReservation, UserProfile } from '~/types';
+import { BookingModal } from '../booking/BookingModal';
+import { PostEventPage } from '../post/PostEventPage';
+import { SchedulesPage } from '../schedules/SchedulesPage';
+import { TicketsPage } from '../tickets/TicketsPage';
+
+export interface MainShellPageProps {
+  user: UserProfile;
+  onLogout: () => void;
+}
+
+export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
+  const [activeTab, setActiveTab] = useState<AppTab>('schedules');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [movies, setMovies] = useState<MovieEvent[]>([]);
+  const [reservations, setReservations] = useState<SeatReservation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedMovie, setSelectedMovie] = useState<MovieEvent | null>(null);
+  const [toast, setToast] = useState('');
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3400);
+  };
+
+  const refreshData = useCallback(async () => {
+    const [m, r] = await Promise.all([fetchMovies(), fetchReservations()]);
+    setMovies(m);
+    setReservations(r);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  if (loading) {
+    return <SpinnerScreen />;
+  }
+
+  const userTicketCount = new Set(
+    reservations.filter((r) => r.userEmail === user.email).map((r) => r.bookingRef),
+  ).size;
+
+  return (
+    <>
+      <TopBar
+        user={user}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onToggleSearch={() => setSearchOpen((prev) => !prev)}
+        onLogout={onLogout}
+      />
+
+      <Page>
+        {activeTab === 'schedules' && (
+          <SchedulesPage
+            movies={movies}
+            reservations={reservations}
+            searchOpen={searchOpen}
+            onSelectMovie={(m) => setSelectedMovie(m)}
+            onOpenPost={() => setActiveTab('post')}
+          />
+        )}
+
+        {activeTab === 'post' && (
+          <PostEventPage
+            user={user}
+            onCreated={async (created) => {
+              await refreshData();
+              setActiveTab('schedules');
+              showToast(`Published "${created.title}"!`);
+            }}
+            onCancel={() => setActiveTab('schedules')}
+          />
+        )}
+
+        {activeTab === 'tickets' && (
+          <TicketsPage
+            user={user}
+            movies={movies}
+            reservations={reservations}
+            onBrowse={() => setActiveTab('schedules')}
+          />
+        )}
+      </Page>
+
+      <BottomTabBar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        ticketCount={userTicketCount}
+      />
+
+      <BookingModal
+        movie={selectedMovie}
+        reservations={reservations}
+        user={user}
+        onClose={() => setSelectedMovie(null)}
+        onBooked={async (msg) => {
+          await refreshData();
+          showToast(msg);
+        }}
+      />
+
+      {toast && (
+        <div className="cc-toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
+    </>
+  );
+};
