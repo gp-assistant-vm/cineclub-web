@@ -42,11 +42,11 @@ export async function searchWebPosters(query: string): Promise<PosterResult[]> {
 
   try {
     const res = await fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(trimmed)}&media=movie&entity=movie&limit=8`,
+      `https://itunes.apple.com/search?term=${encodeURIComponent(trimmed)}&country=us&limit=15`,
     );
     const data = await res.json();
     const results: PosterResult[] = (data.results || [])
-      .filter((r: { artworkUrl100?: string }) => Boolean(r.artworkUrl100))
+      .filter((r: { kind?: string; artworkUrl100?: string }) => r.kind === 'feature-movie' && Boolean(r.artworkUrl100))
       .map((r: { trackName?: string; artworkUrl100: string; previewUrl?: string }) => ({
         title: r.trackName || trimmed,
         url: r.artworkUrl100.replace('100x100bb', '600x900bb'),
@@ -76,7 +76,7 @@ export async function enrichMovieMedia(
   for (const q of queries) {
     try {
       const res = await fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=movie&entity=movie&limit=5`,
+        `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=us&limit=15`,
       );
       const data = await res.json();
       const hits = (data.results || []) as Array<{
@@ -84,7 +84,8 @@ export async function enrichMovieMedia(
         artworkUrl100?: string;
         previewUrl?: string;
       }>;
-      const withTrailer = hits.find((h) => h.previewUrl && h.artworkUrl100) || hits[0];
+      const movies = hits.filter((h: any) => h.kind === 'feature-movie');
+      const withTrailer = movies.find((h) => h.previewUrl && h.artworkUrl100) || movies[0] || hits.find((h) => h.artworkUrl100);
       if (withTrailer) {
         return {
           posterUrl:
