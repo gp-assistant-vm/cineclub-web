@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { Button, StatusStamp, Text, TOTAL_THEATER_SEATS } from '~/components';
+import { useI18n } from '~/i18n';
 import type { MovieEvent, SeatReservation, TimeFilter } from '~/types';
 
 export interface SchedulesPageProps {
@@ -11,14 +12,6 @@ export interface SchedulesPageProps {
   onOpenPost: () => void;
 }
 
-const TIME_OPTIONS: { id: TimeFilter; label: string }[] = [
-  { id: 'all', label: 'All Times' },
-  { id: 'today', label: 'Today' },
-  { id: 'tonight', label: 'Tonight (18:00+)' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'weekend', label: 'Weekend' },
-];
-
 export const SchedulesPage = ({
   movies,
   reservations,
@@ -26,10 +19,19 @@ export const SchedulesPage = ({
   onSelectMovie,
   onOpenPost,
 }: SchedulesPageProps) => {
+  const { t } = useI18n();
   const [titleQuery, setTitleQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('all');
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [showAll, setShowAll] = useState(false);
+
+  const timeOptions: { id: TimeFilter; label: string }[] = [
+    { id: 'all', label: t('schedules.timeAll') },
+    { id: 'today', label: t('schedules.timeToday') },
+    { id: 'tonight', label: t('schedules.timeTonight') },
+    { id: 'tomorrow', label: t('schedules.timeTomorrow') },
+    { id: 'weekend', label: t('schedules.timeWeekend') },
+  ];
 
   const genres = ['all', ...Array.from(new Set(movies.map((m) => m.genre)))];
 
@@ -79,7 +81,7 @@ export const SchedulesPage = ({
         <div className="cc-poster-wrap">
           <img
             src={movie.poster}
-            alt={`${movie.title} poster`}
+            alt={movie.title}
             loading="lazy"
             onError={(e) => {
               e.currentTarget.src = movie.fallbackPoster;
@@ -94,7 +96,7 @@ export const SchedulesPage = ({
           <div className="cc-movie-card-title">{movie.title}</div>
           <div className="cc-movie-card-meta">
             <span>{movie.genre}</span>
-            <span>Book</span>
+            <span>{t('schedules.book')}</span>
           </div>
         </div>
       </button>
@@ -109,13 +111,13 @@ export const SchedulesPage = ({
             type="search"
             value={titleQuery}
             onChange={(e) => setTitleQuery(e.target.value)}
-            placeholder="Filter by movie title..."
-            aria-label="Filter by movie title"
+            placeholder={t('schedules.searchPlaceholder')}
+            aria-label={t('schedules.searchPlaceholder')}
             autoFocus
           />
           {titleQuery && (
             <button type="button" className="cc-text-btn" onClick={() => setTitleQuery('')}>
-              Clear
+              {t('schedules.clear')}
             </button>
           )}
         </div>
@@ -144,32 +146,32 @@ export const SchedulesPage = ({
             <Play size={24} fill="#0b0c10" color="#0b0c10" />
           </span>
           <div className="cc-hero-meta">
-            <StatusStamp label="FEATURED SCREENING" tone="accent" />
+            <StatusStamp label={t('schedules.featured')} tone="accent" />
             <Text variant="h1" style={{ marginTop: '6px' }}>
               {featured.title}
             </Text>
             <Text variant="caption" muted>
-              {featured.genre} • {featured.schedules[0]?.label} • {getAvailableCount(featured)}/{TOTAL_THEATER_SEATS} seats left
+              {featured.genre} • {featured.schedules[0]?.label} • {getAvailableCount(featured)}/{TOTAL_THEATER_SEATS} {t('schedules.seatsLeft')}
             </Text>
           </div>
         </section>
       )}
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div className="cc-pill-row" role="group" aria-label="Filter by time">
-          {TIME_OPTIONS.map((t) => (
+        <div className="cc-pill-row" role="group">
+          {timeOptions.map((opt) => (
             <button
-              key={t.id}
+              key={opt.id}
               type="button"
-              className={`cc-filter-pill ${timeFilter === t.id ? 'active' : ''}`}
-              onClick={() => setTimeFilter(t.id)}
+              className={`cc-filter-pill ${timeFilter === opt.id ? 'active' : ''}`}
+              onClick={() => setTimeFilter(opt.id)}
             >
-              {t.label}
+              {opt.label}
             </button>
           ))}
         </div>
 
-        <div className="cc-pill-row" role="group" aria-label="Filter by genre">
+        <div className="cc-pill-row" role="group">
           {genres.map((g) => (
             <button
               key={g}
@@ -177,7 +179,7 @@ export const SchedulesPage = ({
               className={`cc-filter-pill ${genreFilter === g ? 'active' : ''}`}
               onClick={() => setGenreFilter(g)}
             >
-              {g === 'all' ? 'All Genres' : g}
+              {g === 'all' ? t('schedules.allGenres') : g}
             </button>
           ))}
         </div>
@@ -185,14 +187,14 @@ export const SchedulesPage = ({
 
       <section>
         <div className="cc-section-header">
-          <Text variant="h2">Next Schedules</Text>
+          <Text variant="h2">{t('schedules.heading')}</Text>
           {filtered.length > 6 && (
             <button
               type="button"
               className="cc-see-all"
               onClick={() => setShowAll((prev) => !prev)}
             >
-              {showAll ? 'Show Less' : `See All (${filtered.length})`}
+              {showAll ? t('schedules.showLess') : `${t('schedules.seeAll')} (${filtered.length})`}
             </button>
           )}
         </div>
@@ -200,10 +202,10 @@ export const SchedulesPage = ({
         {visibleMovies.length === 0 ? (
           <div className="cc-empty-state">
             <Text variant="body" muted style={{ marginBottom: '10px' }}>
-              No movie events match your filters.
+              {t('schedules.empty')}
             </Text>
             <Button
-              title="Reset Filters"
+              title={t('schedules.resetFilters')}
               variant="secondary"
               size="s"
               onClick={() => {
@@ -221,9 +223,9 @@ export const SchedulesPage = ({
       {communityMovies.length > 0 && (
         <section>
           <div className="cc-section-header">
-            <Text variant="h2">Member Hosted Events</Text>
+            <Text variant="h2">{t('schedules.communityHeading')}</Text>
             <button type="button" className="cc-see-all" onClick={onOpenPost}>
-              + Post Event
+              {t('schedules.postEvent')}
             </button>
           </div>
           <div className="cc-poster-grid">{communityMovies.map(renderCard)}</div>

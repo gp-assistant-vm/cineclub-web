@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, FileDown, Play, X } from 'lucide-react';
 import { BottomSheetModal, Button, StatusStamp, Text, TheaterSeatMap } from '~/components';
+import { useI18n } from '~/i18n';
 import { generateBookingTicketPdf, reserveSeats } from '~/services';
 import type { MovieEvent, SeatReservation, UserProfile } from '~/types';
 
@@ -19,6 +20,7 @@ export const BookingModal = ({
   onClose,
   onBooked,
 }: BookingModalProps) => {
+  const { t } = useI18n();
   const [showtimeLabel, setShowtimeLabel] = useState('');
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [showTrailer, setShowTrailer] = useState(false);
@@ -27,7 +29,7 @@ export const BookingModal = ({
 
   useEffect(() => {
     if (movie) {
-      setShowtimeLabel(movie.schedules[0]?.label || 'Today 20:00');
+      setShowtimeLabel(movie.schedules[0]?.label || 'Hoy 20:00');
       setSelectedSeats([]);
       setShowTrailer(false);
       setError('');
@@ -64,7 +66,7 @@ export const BookingModal = ({
     setSubmitting(false);
 
     if (!res.ok) {
-      setError(res.error || 'Could not reserve seats.');
+      setError(res.error || 'Error');
       return;
     }
 
@@ -79,7 +81,7 @@ export const BookingModal = ({
       bookedAt: res.bookedAt,
     });
 
-    onBooked(`Reserved ${sortedSeats.join(', ')}! PDF ticket downloaded (${res.bookingRef}).`);
+    onBooked(t('booking.reservedToast', { seats: sortedSeats.join(', '), ref: res.bookingRef }));
     onClose();
   };
 
@@ -88,7 +90,7 @@ export const BookingModal = ({
       open={Boolean(movie)}
       onClose={onClose}
       title={movie.title}
-      eyebrow={`${movie.genre} • HOSTED BY ${movie.hostName.toUpperCase()}`}
+      eyebrow={`${movie.genre} • ${t('booking.hostedBy')} ${movie.hostName.toUpperCase()}`}
       wide
     >
       <div className="cc-booking-head">
@@ -102,13 +104,13 @@ export const BookingModal = ({
         />
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
           <Text variant="body" muted>
-            {movie.description || 'Community screening — select your seats below.'}
+            {movie.description || t('booking.defaultDesc')}
           </Text>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <StatusStamp label="FREE RESERVATION • PDF TICKET" tone="sage" />
+            <StatusStamp label={t('booking.freeBadge')} tone="sage" />
             {movie.trailerUrl && isDirectVideo && (
               <Button
-                title={showTrailer ? 'Hide Trailer' : 'Watch Trailer'}
+                title={showTrailer ? t('booking.hideTrailer') : t('booking.watchTrailer')}
                 size="s"
                 variant="secondary"
                 icon={showTrailer ? <X size={14} /> : <Play size={14} />}
@@ -130,7 +132,7 @@ export const BookingModal = ({
                   textDecoration: 'none',
                 }}
               >
-                <ExternalLink size={14} /> Watch Trailer
+                <ExternalLink size={14} /> {t('booking.watchTrailer')}
               </a>
             )}
           </div>
@@ -154,7 +156,7 @@ export const BookingModal = ({
 
       <div>
         <Text variant="eyebrow" muted style={{ marginBottom: '8px' }}>
-          Select Schedule
+          {t('booking.selectSchedule')}
         </Text>
         <div className="cc-pill-row">
           {movie.schedules.map((s) => (
@@ -189,14 +191,14 @@ export const BookingModal = ({
       <div className="cc-booking-footer">
         <div>
           <Text variant="caption" muted>
-            Selected Seats
+            {t('booking.selectedSeats')}
           </Text>
           <Text variant="h3" accent>
-            {selectedSeats.length ? [...selectedSeats].sort().join(', ') : 'None selected'}
+            {selectedSeats.length ? [...selectedSeats].sort().join(', ') : t('booking.noneSelected')}
           </Text>
         </div>
         <Button
-          title={submitting ? 'Confirming...' : 'Confirm & Download PDF'}
+          title={submitting ? t('booking.confirming') : t('booking.confirmBtn')}
           disabled={selectedSeats.length === 0 || submitting}
           onClick={handleConfirm}
           icon={<FileDown size={17} />}

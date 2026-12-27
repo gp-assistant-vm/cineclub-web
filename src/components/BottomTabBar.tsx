@@ -1,4 +1,5 @@
 import { Calendar, Plus, Ticket } from 'lucide-react';
+import { useI18n } from '~/i18n';
 import type { AppTab } from '~/types';
 
 export interface BottomTabBarProps {
@@ -8,6 +9,7 @@ export interface BottomTabBarProps {
 }
 
 export const BottomTabBar = ({ activeTab, onSelectTab, ticketCount = 0 }: BottomTabBarProps) => {
+  const { t } = useI18n();
   return (
     <nav className="cc-bottom-bar" aria-label="Mobile navigation">
       <button
@@ -16,7 +18,7 @@ export const BottomTabBar = ({ activeTab, onSelectTab, ticketCount = 0 }: Bottom
         onClick={() => onSelectTab('schedules')}
       >
         <Calendar size={20} />
-        <span>Schedules</span>
+        <span>{t('nav.schedules')}</span>
       </button>
 
       <button
@@ -27,7 +29,7 @@ export const BottomTabBar = ({ activeTab, onSelectTab, ticketCount = 0 }: Bottom
         <span className="cc-cta-circle">
           <Plus size={18} />
         </span>
-        <span>Post Movie</span>
+        <span>{t('nav.postMobile')}</span>
       </button>
 
       <button
@@ -36,7 +38,10 @@ export const BottomTabBar = ({ activeTab, onSelectTab, ticketCount = 0 }: Bottom
         onClick={() => onSelectTab('tickets')}
       >
         <Ticket size={20} />
-        <span>My Tickets{ticketCount > 0 ? ` (${ticketCount})` : ''}</span>
+        <span>
+          {t('nav.tickets')}
+          {ticketCount > 0 ? ` (${ticketCount})` : ''}
+        </span>
       </button>
     </nav>
   );

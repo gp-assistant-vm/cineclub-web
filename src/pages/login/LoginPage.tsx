@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Film, KeyRound, MailCheck, UserCheck } from 'lucide-react';
 import { Button, Card, StatusStamp, Text, TextInput } from '~/components';
+import { useI18n } from '~/i18n';
 import {
   completeInvitedProfile,
   isSupabaseConfigured,
@@ -14,6 +15,7 @@ export interface LoginPageProps {
 }
 
 export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
+  const { lang, setLang, t } = useI18n();
   const [mode, setMode] = useState<'login' | 'onboard'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,10 +38,10 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
         if (res.fullName) setFullName(res.fullName);
         if (res.status === 'active') {
           setMode('login');
-          setInfo('Your account is already active. Sign in with your password.');
+          setInfo(t('login.alreadyActiveInfo'));
         } else {
           setMode('onboard');
-          setInfo('Invitation verified! Complete your profile and create a password.');
+          setInfo(t('login.inviteVerifiedInfo'));
         }
       } else {
         setError(res.error || 'Invalid invitation link.');
@@ -58,7 +60,7 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
     if (res.needsOnboarding && res.email) {
       setEmail(res.email);
       setMode('onboard');
-      setInfo('First time signing in! Complete your profile and set a password.');
+      setInfo(t('login.firstTimeInfo'));
       return;
     }
 
@@ -73,7 +75,7 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
     e.preventDefault();
     setError('');
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('login.passwordMismatch'));
       return;
     }
     setLoading(true);
@@ -91,27 +93,37 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
   return (
     <div className="cc-login-wrap">
       <Card elevated style={{ width: '100%', maxWidth: '420px', padding: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Film size={22} color="#f5c518" />
             <Text variant="h2">CineClub</Text>
           </div>
-          <StatusStamp
-            label={isSupabaseConfigured ? 'SUPABASE CONNECTED' : 'DEMO MODE'}
-            tone={isSupabaseConfigured ? 'sage' : 'accent'}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <button
+              type="button"
+              className="cc-filter-pill"
+              style={{ padding: '3px 8px', fontSize: '0.7rem' }}
+              onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+            >
+              {lang.toUpperCase()}
+            </button>
+            <StatusStamp
+              label={isSupabaseConfigured ? t('login.badgeConnected') : t('login.badgeDemo')}
+              tone={isSupabaseConfigured ? 'sage' : 'accent'}
+            />
+          </div>
         </div>
 
         {mode === 'login' ? (
           <>
             <Text variant="eyebrow" accent style={{ marginBottom: '4px' }}>
-              INVITE-ONLY SCREENINGS
+              {t('login.eyebrow')}
             </Text>
             <Text variant="h1" style={{ marginBottom: '6px' }}>
-              Member Sign In
+              {t('login.title')}
             </Text>
             <Text variant="body" muted style={{ marginBottom: '18px' }}>
-              Sign in with your invited email. First-time invitees will be guided to complete their profile.
+              {t('login.subtitle')}
             </Text>
 
             {info && (
@@ -122,17 +134,17 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
 
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <TextInput
-                label="Invited Email"
+                label={t('login.emailLabel')}
                 type="email"
                 required
-                placeholder="you@example.com"
+                placeholder={t('login.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
               <TextInput
-                label="Password"
+                label={t('login.passwordLabel')}
                 type="password"
-                placeholder="Leave blank if first time accepting invite"
+                placeholder={t('login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -145,7 +157,7 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
 
               <Button
                 type="submit"
-                title={loading ? 'Signing in...' : 'Sign In'}
+                title={loading ? t('login.submitting') : t('login.submit')}
                 fullWidth
                 disabled={loading}
                 icon={<KeyRound size={17} />}
@@ -155,13 +167,13 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
         ) : (
           <>
             <Text variant="eyebrow" accent style={{ marginBottom: '4px' }}>
-              ACCEPT INVITATION
+              {t('login.onboardEyebrow')}
             </Text>
             <Text variant="h1" style={{ marginBottom: '6px' }}>
-              Complete Your Profile
+              {t('login.onboardTitle')}
             </Text>
             <Text variant="body" muted style={{ marginBottom: '16px' }}>
-              Set your display name and password for <strong>{email}</strong>.
+              {t('login.onboardSubtitle')} <strong>{email}</strong>.
             </Text>
 
             {info && (
@@ -172,28 +184,28 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
 
             <form onSubmit={handleOnboard} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <TextInput
-                label="Full Name"
+                label={t('login.fullNameLabel')}
                 type="text"
                 required
-                placeholder="e.g. Alex Rivera"
+                placeholder={t('login.fullNamePlaceholder')}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
               />
               <TextInput
-                label="Create Password"
+                label={t('login.createPasswordLabel')}
                 type="password"
                 required
                 minLength={6}
-                placeholder="At least 6 characters"
+                placeholder={t('login.createPasswordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <TextInput
-                label="Confirm Password"
+                label={t('login.confirmPasswordLabel')}
                 type="password"
                 required
                 minLength={6}
-                placeholder="Re-enter password"
+                placeholder={t('login.confirmPasswordPlaceholder')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
@@ -206,7 +218,7 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
 
               <Button
                 type="submit"
-                title={loading ? 'Activating...' : 'Activate & Enter CineClub'}
+                title={loading ? t('login.activating') : t('login.activateBtn')}
                 fullWidth
                 disabled={loading}
                 icon={<UserCheck size={17} />}
@@ -215,7 +227,7 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
                 type="button"
                 variant="ghost"
                 size="s"
-                title="Back to Sign In"
+                title={t('login.backBtn')}
                 fullWidth
                 onClick={() => {
                   setMode('login');

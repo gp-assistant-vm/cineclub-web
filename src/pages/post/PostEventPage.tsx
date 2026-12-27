@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Search, Sparkles, Upload } from 'lucide-react';
 import { Button, Card, Text, TextInput } from '~/components';
+import { useI18n } from '~/i18n';
 import {
   SUGGESTED_POSTERS,
   createMovieEvent,
@@ -18,6 +19,7 @@ export interface PostEventPageProps {
 }
 
 export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps) => {
+  const { t } = useI18n();
   const [posterQuery, setPosterQuery] = useState('');
   const [posterResults, setPosterResults] = useState<PosterResult[]>(SUGGESTED_POSTERS);
   const [searching, setSearching] = useState(false);
@@ -44,12 +46,12 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
     if (!title.trim()) return;
     setSaving(true);
 
-    // Deterministic media enrichment: guarantees portrait + trailer for every published movie
     const enriched = await enrichMovieMedia(title.trim(), customUrl.trim() || selectedPoster);
     const fallback = makeSvgPoster(title.trim(), genre, '#3b0764', '#111827');
     const poster = enriched.posterUrl || fallback;
     const trailerUrl = selectedTrailer || enriched.trailerUrl;
-    const dayPrefix = day === 'today' ? 'Today' : day === 'tomorrow' ? 'Tomorrow' : 'Weekend';
+    const dayPrefix =
+      day === 'today' ? t('post.dayToday') : day === 'tomorrow' ? t('post.dayTomorrow') : t('post.dayWeekend');
 
     const created = await createMovieEvent({
       title: title.trim(),
@@ -57,7 +59,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
       hostName: user.name,
       hostEmail: user.email,
       isCommunity: true,
-      description: description.trim() || `Hosted by ${user.name}`,
+      description: description.trim() || `${user.name}`,
       poster,
       fallbackPoster: fallback,
       trailerUrl,
@@ -73,22 +75,22 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div>
         <Text variant="eyebrow" accent>
-          HOST A SCREENING
+          {t('post.eyebrow')}
         </Text>
-        <Text variant="h1">Post Movie Event</Text>
+        <Text variant="h1">{t('post.title')}</Text>
       </div>
 
       <Card>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
             <TextInput
-              label="Search Movie Portrait & Trailer (Web)"
-              placeholder="e.g. Dune, Spider-Man, Interstellar..."
+              label={t('post.searchLabel')}
+              placeholder={t('post.searchPlaceholder')}
               value={posterQuery}
               onChange={(e) => setPosterQuery(e.target.value)}
             />
             <Button
-              title={searching ? 'Searching...' : 'Search'}
+              title={searching ? t('post.searching') : t('post.searchBtn')}
               variant="secondary"
               onClick={handleSearchPosters}
               disabled={searching}
@@ -117,17 +119,17 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
           <div className="cc-post-form-grid">
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <Text variant="caption" muted>
-                Selected Portrait
+                {t('post.selectedPortrait')}
               </Text>
               <div className="cc-poster-preview-box">
                 {activePreview ? (
-                  <img src={activePreview} alt="Selected poster" />
+                  <img src={activePreview} alt={t('post.selectedPortrait')} />
                 ) : (
-                  <span>Auto-fetched on publish</span>
+                  <span>{t('post.autoFetched')}</span>
                 )}
               </div>
               <TextInput
-                label="Or Poster URL"
+                label={t('post.orPosterUrl')}
                 type="url"
                 placeholder="https://..."
                 value={customUrl}
@@ -137,16 +139,16 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <TextInput
-                label="Movie Title"
+                label={t('post.movieTitle')}
                 required
-                placeholder="e.g. Spider-Man: Across the Spider-Verse"
+                placeholder={t('post.movieTitlePlaceholder')}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
 
               <div className="cc-two-col">
                 <label className="cc-select-field">
-                  <span>Genre</span>
+                  <span>{t('post.genre')}</span>
                   <select value={genre} onChange={(e) => setGenre(e.target.value)}>
                     <option value="Action">Action</option>
                     <option value="Sci-Fi">Sci-Fi</option>
@@ -159,20 +161,20 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                 </label>
 
                 <label className="cc-select-field">
-                  <span>Day</span>
+                  <span>{t('post.day')}</span>
                   <select
                     value={day}
                     onChange={(e) => setDay(e.target.value as 'today' | 'tomorrow' | 'weekend')}
                   >
-                    <option value="today">Today</option>
-                    <option value="tomorrow">Tomorrow</option>
-                    <option value="weekend">This Weekend</option>
+                    <option value="today">{t('post.dayToday')}</option>
+                    <option value="tomorrow">{t('post.dayTomorrow')}</option>
+                    <option value="weekend">{t('post.dayWeekend')}</option>
                   </select>
                 </label>
               </div>
 
               <TextInput
-                label="Showtime (24h)"
+                label={t('post.showtime')}
                 type="time"
                 required
                 value={time}
@@ -180,10 +182,10 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
               />
 
               <label className="cc-select-field">
-                <span>Event Notes</span>
+                <span>{t('post.notes')}</span>
                 <textarea
                   rows={2}
-                  placeholder="Doors open 15 min before screening..."
+                  placeholder={t('post.notesPlaceholder')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -191,16 +193,16 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#9ca3af' }}>
                 <Sparkles size={14} color="#f5c518" />
-                <span>Trailer &amp; portrait are automatically enriched on publish.</span>
+                <span>{t('post.enrichHint')}</span>
               </div>
             </div>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <Button title="Cancel" variant="secondary" onClick={onCancel} />
+            <Button title={t('post.cancel')} variant="secondary" onClick={onCancel} />
             <Button
               type="submit"
-              title={saving ? 'Enriching & Publishing...' : 'Publish Movie Event'}
+              title={saving ? t('post.publishing') : t('post.publish')}
               disabled={saving}
               icon={<Upload size={16} />}
             />

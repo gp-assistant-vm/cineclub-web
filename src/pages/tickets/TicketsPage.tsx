@@ -1,5 +1,6 @@
 import { FileDown, Ticket } from 'lucide-react';
 import { Button, Card, StatusStamp, Text } from '~/components';
+import { useI18n } from '~/i18n';
 import { generateBookingTicketPdf } from '~/services';
 import type { MovieEvent, SeatReservation, UserProfile } from '~/types';
 
@@ -19,6 +20,7 @@ interface GroupedTicket {
 }
 
 export const TicketsPage = ({ user, movies, reservations, onBrowse }: TicketsPageProps) => {
+  const { t } = useI18n();
   const userReservations = reservations.filter((r) => r.userEmail === user.email);
 
   const groupedMap = new Map<string, GroupedTicket>();
@@ -46,64 +48,64 @@ export const TicketsPage = ({ user, movies, reservations, onBrowse }: TicketsPag
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div>
         <Text variant="eyebrow" accent>
-          MY RESERVATIONS
+          {t('tickets.eyebrow')}
         </Text>
-        <Text variant="h1">My Tickets</Text>
+        <Text variant="h1">{t('tickets.title')}</Text>
       </div>
 
       {tickets.length === 0 ? (
         <Card style={{ textAlign: 'center', padding: '32px 16px' }}>
           <Ticket size={32} color="#9ca3af" style={{ margin: '0 auto 10px' }} />
           <Text variant="h3" style={{ marginBottom: '6px' }}>
-            No reservations yet
+            {t('tickets.emptyTitle')}
           </Text>
           <Text variant="body" muted style={{ marginBottom: '16px' }}>
-            Pick a movie schedule and choose your seats to generate a PDF ticket.
+            {t('tickets.emptyDesc')}
           </Text>
-          <Button title="Browse Schedules" onClick={onBrowse} />
+          <Button title={t('tickets.browseBtn')} onClick={onBrowse} />
         </Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {tickets.map((t) => {
-            const sortedSeats = [...t.seats].sort();
+          {tickets.map((tk) => {
+            const sortedSeats = [...tk.seats].sort();
             return (
-              <Card key={`${t.bookingRef}-${t.movie.id}`} elevated>
+              <Card key={`${tk.bookingRef}-${tk.movie.id}`} elevated>
                 <div className="cc-ticket-row">
                   <img
-                    src={t.movie.poster}
-                    alt={t.movie.title}
+                    src={tk.movie.poster}
+                    alt={tk.movie.title}
                     className="cc-booking-thumb"
                     onError={(e) => {
-                      e.currentTarget.src = t.movie.fallbackPoster;
+                      e.currentTarget.src = tk.movie.fallbackPoster;
                     }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <Text variant="h3">{t.movie.title}</Text>
-                      <StatusStamp label={t.bookingRef} tone="sage" />
+                      <Text variant="h3">{tk.movie.title}</Text>
+                      <StatusStamp label={tk.bookingRef} tone="sage" />
                     </div>
                     <Text variant="caption" muted style={{ marginTop: '3px' }}>
-                      {t.showtimeLabel} • {t.movie.genre}
+                      {tk.showtimeLabel} • {tk.movie.genre}
                     </Text>
                     <div style={{ marginTop: '8px' }}>
-                      <StatusStamp label={`Seats: ${sortedSeats.join(', ')}`} tone="accent" />
+                      <StatusStamp label={`${t('tickets.seatsLabel')}: ${sortedSeats.join(', ')}`} tone="accent" />
                     </div>
                   </div>
                   <Button
-                    title="PDF"
+                    title={t('tickets.pdfBtn')}
                     size="s"
                     variant="secondary"
                     icon={<FileDown size={15} />}
                     onClick={() =>
                       generateBookingTicketPdf({
-                        bookingRef: t.bookingRef,
-                        movieTitle: t.movie.title,
-                        genre: t.movie.genre,
-                        showtimeLabel: t.showtimeLabel,
+                        bookingRef: tk.bookingRef,
+                        movieTitle: tk.movie.title,
+                        genre: tk.movie.genre,
+                        showtimeLabel: tk.showtimeLabel,
                         seats: sortedSeats,
                         attendeeName: user.name,
                         attendeeEmail: user.email,
-                        bookedAt: t.bookedAt,
+                        bookedAt: tk.bookedAt,
                       })
                     }
                   />

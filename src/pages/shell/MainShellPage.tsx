@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BottomTabBar, Page, SpinnerScreen, TopBar } from '~/components';
+import { useI18n } from '~/i18n';
 import { fetchMovies, fetchReservations } from '~/services';
 import type { AppTab, MovieEvent, SeatReservation, UserProfile } from '~/types';
 import { BookingModal } from '../booking/BookingModal';
@@ -13,6 +14,7 @@ export interface MainShellPageProps {
 }
 
 export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<AppTab>('schedules');
   const [searchOpen, setSearchOpen] = useState(false);
   const [movies, setMovies] = useState<MovieEvent[]>([]);
@@ -38,7 +40,7 @@ export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
   }, [refreshData]);
 
   if (loading) {
-    return <SpinnerScreen />;
+    return <SpinnerScreen message={t('app.loading')} />;
   }
 
   const userTicketCount = new Set(
@@ -72,7 +74,7 @@ export const MainShellPage = ({ user, onLogout }: MainShellPageProps) => {
             onCreated={async (created) => {
               await refreshData();
               setActiveTab('schedules');
-              showToast(`Published "${created.title}"!`);
+              showToast(t('post.publishedToast', { title: created.title }));
             }}
             onCancel={() => setActiveTab('schedules')}
           />

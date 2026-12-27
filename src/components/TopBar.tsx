@@ -1,5 +1,6 @@
 import { Film, LogOut, Search } from 'lucide-react';
 import { usePalette } from '~/hooks';
+import { useI18n } from '~/i18n';
 import type { AppTab, UserProfile } from '~/types';
 
 export interface TopBarProps {
@@ -18,6 +19,7 @@ export const TopBar = ({
   onLogout,
 }: TopBarProps) => {
   const palette = usePalette();
+  const { lang, setLang, t } = useI18n();
 
   return (
     <header
@@ -38,15 +40,15 @@ export const TopBar = ({
           style={{ color: palette.ink }}
         >
           <Film size={20} color={palette.accent} />
-          <span>Movies</span>
+          <span>{t('app.brand')}</span>
         </button>
 
         <nav className="cc-desktop-nav" aria-label="Primary navigation">
           {(
             [
-              { id: 'schedules', label: 'Schedules' },
-              { id: 'post', label: '+ Post Movie' },
-              { id: 'tickets', label: 'My Tickets' },
+              { id: 'schedules', label: t('nav.schedules') },
+              { id: 'post', label: t('nav.post') },
+              { id: 'tickets', label: t('nav.tickets') },
             ] as const
           ).map((item) => {
             const active = activeTab === item.id;
@@ -69,11 +71,20 @@ export const TopBar = ({
               type="button"
               className="cc-icon-btn"
               onClick={onToggleSearch}
-              aria-label="Search movies by title"
+              aria-label={t('schedules.searchPlaceholder')}
             >
               <Search size={20} />
             </button>
           )}
+          <button
+            type="button"
+            className="cc-filter-pill"
+            style={{ padding: '4px 9px', fontSize: '0.72rem' }}
+            onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+            title="Switch language / Cambiar idioma"
+          >
+            {lang.toUpperCase()}
+          </button>
           <div className="cc-user-chip" title={user.email}>
             <span className="cc-avatar">{user.name.charAt(0).toUpperCase()}</span>
             <span className="cc-user-name">{user.name}</span>
@@ -82,8 +93,8 @@ export const TopBar = ({
             type="button"
             className="cc-icon-btn"
             onClick={onLogout}
-            aria-label="Sign out"
-            title="Sign out"
+            aria-label={t('nav.signOut')}
+            title={t('nav.signOut')}
           >
             <LogOut size={18} />
           </button>
