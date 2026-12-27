@@ -36,12 +36,28 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const toMinutes = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10) || 0);
+    return h * 60 + m;
+  };
   const pickedPreview = new Date(`${eventDate}T12:00:00`);
   const previewDateLabel = pickedPreview.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const candidateLabel = `${previewDateLabel} ${time}`;
-  const isSlotTaken = existingMovies.some((m) =>
-    m.schedules.some((s) => s.label === candidateLabel || (s.time === time && (s.label.includes(previewDateLabel) || (eventDate === todayIso && s.day === 'today')))),
-  );
+  const candidateMins = toMinutes(time);
+  let conflictingSlot: { title: string; time: string } | null = null;
+  for (const m of existingMovies) {
+    for (const s of m.schedules) {
+      const sameDay =
+        (s as { date?: string }).date === eventDate ||
+        s.label.includes(previewDateLabel) ||
+        (eventDate === todayIso && s.day === 'today');
+      if (sameDay && Math.abs(candidateMins - toMinutes(s.time)) < 180) {
+        conflictingSlot = { title: m.title, time: s.time };
+        break;
+      }
+    }
+    if (conflictingSlot) break;
+  }
+  const isSlotTaken = Boolean(conflictingSlot);
 
   const handleSearchPosters = async () => {
     setSearching(true);
@@ -76,7 +92,7 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
       poster,
       fallbackPoster: fallback,
       trailerUrl,
-      schedules: [{ day: derivedDay, time, label: `${dateLabel} ${time}` }],
+      schedules: [{ day: derivedDay, date: eventDate, time, label: `${dateLabel} ${time}` } as any],
     });
     setSaving(false);
     onCreated(created);
@@ -207,7 +223,7 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
                 />
               </label>
 
-              {isSlotTaken && <div className="cc-error-box">{t('post.slotTaken')}</div>}
+              {conflictingSlot && <div className="cc-error-box">{t('post.slotTaken', conflictingSlot)}</div>}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#9ca3af' }}>
                 <Sparkles size={14} color="#f5c518" />

@@ -114,5 +114,5 @@
   "pdf.noCharge": "No ticket charge",
   "pdf.footer": "Present this printable pass at the door • CineClub",
   "pdf.cutHere": "CUT HERE FOR SEPARATE TICKET",
-  "post.slotTaken": "This date & time slot is already taken by another movie."
+  "post.slotTaken": "Conflicts with \"{title}\" ({time}): screenings must be at least 3 hours apart."
 }
