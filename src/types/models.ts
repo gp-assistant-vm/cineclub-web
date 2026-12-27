@@ -19,6 +19,7 @@ export interface MovieEvent {
   description: string;
   poster: string;
   fallbackPoster: string;
+  trailerUrl?: string;
   backdrop?: string;
   schedules: MovieSchedule[];
   createdAt: string;

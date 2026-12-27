@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Search, Upload } from 'lucide-react';
+import { Search, Sparkles, Upload } from 'lucide-react';
 import { Button, Card, Text, TextInput } from '~/components';
 import {
   SUGGESTED_POSTERS,
   createMovieEvent,
+  enrichMovieMedia,
   makeSvgPoster,
   searchWebPosters,
   type PosterResult,
@@ -21,6 +22,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
   const [posterResults, setPosterResults] = useState<PosterResult[]>(SUGGESTED_POSTERS);
   const [searching, setSearching] = useState(false);
   const [selectedPoster, setSelectedPoster] = useState('');
+  const [selectedTrailer, setSelectedTrailer] = useState('');
   const [customUrl, setCustomUrl] = useState('');
 
   const [title, setTitle] = useState('');
@@ -41,8 +43,12 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
     e.preventDefault();
     if (!title.trim()) return;
     setSaving(true);
+
+    // Deterministic media enrichment: guarantees portrait + trailer for every published movie
+    const enriched = await enrichMovieMedia(title.trim(), customUrl.trim() || selectedPoster);
     const fallback = makeSvgPoster(title.trim(), genre, '#3b0764', '#111827');
-    const poster = customUrl.trim() || selectedPoster || fallback;
+    const poster = enriched.posterUrl || fallback;
+    const trailerUrl = selectedTrailer || enriched.trailerUrl;
     const dayPrefix = day === 'today' ? 'Today' : day === 'tomorrow' ? 'Tomorrow' : 'Weekend';
 
     const created = await createMovieEvent({
@@ -54,6 +60,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
       description: description.trim() || `Hosted by ${user.name}`,
       poster,
       fallbackPoster: fallback,
+      trailerUrl,
       schedules: [{ day, time, label: `${dayPrefix} ${time}` }],
     });
     setSaving(false);
@@ -75,7 +82,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}>
             <TextInput
-              label="Search Movie Portrait (Web Search)"
+              label="Search Movie Portrait & Trailer (Web)"
               placeholder="e.g. Dune, Spider-Man, Interstellar..."
               value={posterQuery}
               onChange={(e) => setPosterQuery(e.target.value)}
@@ -97,6 +104,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                 className={`cc-poster-option ${selectedPoster === item.url ? 'selected' : ''}`}
                 onClick={() => {
                   setSelectedPoster(item.url);
+                  if (item.trailerUrl) setSelectedTrailer(item.trailerUrl);
                   if (item.url.startsWith('http')) setCustomUrl(item.url);
                   if (!title.trim()) setTitle(item.title);
                 }}
@@ -115,7 +123,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                 {activePreview ? (
                   <img src={activePreview} alt="Selected poster" />
                 ) : (
-                  <span>No portrait</span>
+                  <span>Auto-fetched on publish</span>
                 )}
               </div>
               <TextInput
@@ -180,6 +188,11 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </label>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: '#9ca3af' }}>
+                <Sparkles size={14} color="#f5c518" />
+                <span>Trailer &amp; portrait are automatically enriched on publish.</span>
+              </div>
             </div>
           </div>
 
@@ -187,7 +200,7 @@ export const PostEventPage = ({ user, onCreated, onCancel }: PostEventPageProps)
             <Button title="Cancel" variant="secondary" onClick={onCancel} />
             <Button
               type="submit"
-              title={saving ? 'Publishing...' : 'Publish Movie Event'}
+              title={saving ? 'Enriching & Publishing...' : 'Publish Movie Event'}
               disabled={saving}
               icon={<Upload size={16} />}
             />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileDown } from 'lucide-react';
+import { ExternalLink, FileDown, Play, X } from 'lucide-react';
 import { BottomSheetModal, Button, StatusStamp, Text, TheaterSeatMap } from '~/components';
 import { generateBookingTicketPdf, reserveSeats } from '~/services';
 import type { MovieEvent, SeatReservation, UserProfile } from '~/types';
@@ -21,6 +21,7 @@ export const BookingModal = ({
 }: BookingModalProps) => {
   const [showtimeLabel, setShowtimeLabel] = useState('');
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [showTrailer, setShowTrailer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,6 +29,7 @@ export const BookingModal = ({
     if (movie) {
       setShowtimeLabel(movie.schedules[0]?.label || 'Today 20:00');
       setSelectedSeats([]);
+      setShowTrailer(false);
       setError('');
     }
   }, [movie]);
@@ -36,6 +38,10 @@ export const BookingModal = ({
 
   const showtimeReservations = reservations.filter(
     (r) => r.movieId === movie.id && r.showtimeLabel === showtimeLabel,
+  );
+
+  const isDirectVideo = Boolean(
+    movie.trailerUrl && /\.(mp4|m4v|webm)(\?|$)/i.test(movie.trailerUrl),
   );
 
   const toggleSeat = (seatId: string) => {
@@ -94,15 +100,57 @@ export const BookingModal = ({
             e.currentTarget.src = movie.fallbackPoster;
           }}
         />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
           <Text variant="body" muted>
             {movie.description || 'Community screening — select your seats below.'}
           </Text>
-          <div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <StatusStamp label="FREE RESERVATION • PDF TICKET" tone="sage" />
+            {movie.trailerUrl && isDirectVideo && (
+              <Button
+                title={showTrailer ? 'Hide Trailer' : 'Watch Trailer'}
+                size="s"
+                variant="secondary"
+                icon={showTrailer ? <X size={14} /> : <Play size={14} />}
+                onClick={() => setShowTrailer((prev) => !prev)}
+              />
+            )}
+            {movie.trailerUrl && !isDirectVideo && (
+              <a
+                href={movie.trailerUrl}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '0.78rem',
+                  color: '#f5c518',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={14} /> Watch Trailer
+              </a>
+            )}
           </div>
         </div>
       </div>
+
+      {showTrailer && isDirectVideo && movie.trailerUrl && (
+        <video
+          src={movie.trailerUrl}
+          controls
+          autoPlay
+          playsInline
+          style={{
+            width: '100%',
+            borderRadius: '10px',
+            maxHeight: '240px',
+            background: '#000',
+          }}
+        />
+      )}
 
       <div>
         <Text variant="eyebrow" muted style={{ marginBottom: '8px' }}>

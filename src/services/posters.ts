@@ -24,6 +24,7 @@ export function makeSvgPoster(title: string, subtitle: string, c1: string, c2: s
 export interface PosterResult {
   title: string;
   url: string;
+  trailerUrl?: string;
 }
 
 export const SUGGESTED_POSTERS: PosterResult[] = [
@@ -46,9 +47,10 @@ export async function searchWebPosters(query: string): Promise<PosterResult[]> {
     const data = await res.json();
     const results: PosterResult[] = (data.results || [])
       .filter((r: { artworkUrl100?: string }) => Boolean(r.artworkUrl100))
-      .map((r: { trackName?: string; artworkUrl100: string }) => ({
+      .map((r: { trackName?: string; artworkUrl100: string; previewUrl?: string }) => ({
         title: r.trackName || trimmed,
-        url: r.artworkUrl100.replace('100x100bb', '400x600bb'),
+        url: r.artworkUrl100.replace('100x100bb', '600x900bb'),
+        trailerUrl: r.previewUrl || '',
       }));
 
     if (results.length > 0) return results;
@@ -60,6 +62,50 @@ export async function searchWebPosters(query: string): Promise<PosterResult[]> {
     { title: trimmed, url: makeSvgPoster(trimmed, 'Movie Event', '#1e3a8a', '#0f172a') },
     ...SUGGESTED_POSTERS,
   ];
+}
+
+/**
+ * Deterministic media enrichment loop: fetches portrait poster + trailer video URL
+ * for any published movie title without requiring an LLM.
+ */
+export async function enrichMovieMedia(
+  title: string,
+  existingPoster?: string,
+): Promise<{ posterUrl: string; trailerUrl: string }> {
+  const queries = [title.trim(), title.split(':')[0].trim()].filter(Boolean);
+  for (const q of queries) {
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=movie&entity=movie&limit=5`,
+      );
+      const data = await res.json();
+      const hits = (data.results || []) as Array<{
+        trackName?: string;
+        artworkUrl100?: string;
+        previewUrl?: string;
+      }>;
+      const withTrailer = hits.find((h) => h.previewUrl && h.artworkUrl100) || hits[0];
+      if (withTrailer) {
+        return {
+          posterUrl:
+            existingPoster ||
+            (withTrailer.artworkUrl100
+              ? withTrailer.artworkUrl100.replace('100x100bb', '600x900bb')
+              : ''),
+          trailerUrl:
+            withTrailer.previewUrl ||
+            `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} official trailer`)}`,
+        };
+      }
+    } catch {
+      // try next query variant
+    }
+  }
+
+  return {
+    posterUrl: existingPoster || '',
+    trailerUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} official trailer`)}`,
+  };
 }
 
 export const SEED_MOVIES: MovieEvent[] = [
@@ -81,87 +127,5 @@ export const SEED_MOVIES: MovieEvent[] = [
       { day: 'tomorrow', time: '18:30', label: 'Tomorrow 18:30' },
     ],
     createdAt: '2026-12-26T12:00:00Z',
-  },
-  {
-    id: 'm-dune',
-    title: 'Dune: Part Two',
-    genre: 'Sci-Fi',
-    hostName: 'CineClub Main',
-    hostEmail: 'alex@cineclub.app',
-    isCommunity: false,
-    description: 'Paul Atreides unites with Chani and the Fremen on Arrakis.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video221/v4/0f/0d/41/0f0d4131-16f0-e3d8-334a-d48bc3a16a9f/contsched.nhcxyeou.lsr/400x600bb.jpg',
-    fallbackPoster: makeSvgPoster('Dune: Part Two', 'Sci-Fi • Epic', '#4e2a14', '#1b1410'),
-    schedules: [
-      { day: 'today', time: '20:15', label: 'Today 20:15' },
-      { day: 'tomorrow', time: '21:00', label: 'Tomorrow 21:00' },
-    ],
-    createdAt: '2026-12-26T12:05:00Z',
-  },
-  {
-    id: 'm-batman',
-    title: 'The Batman',
-    genre: 'Thriller',
-    hostName: 'CineClub Main',
-    hostEmail: 'alex@cineclub.app',
-    isCommunity: false,
-    description: 'Gotham City noir mystery screening.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video112/v4/44/51/53/44515350-98a0-6e89-725b-9f079199c610/contsched.yexuqmka.lsr/400x600bb.jpg',
-    fallbackPoster: makeSvgPoster('The Batman', 'Thriller • Noir', '#2c0703', '#0b0c10'),
-    schedules: [
-      { day: 'today', time: '17:00', label: 'Today 17:00' },
-      { day: 'weekend', time: '20:30', label: 'Sat 20:30' },
-    ],
-    createdAt: '2026-12-26T12:10:00Z',
-  },
-  {
-    id: 'm-jumanji',
-    title: 'Jumanji: The Next Level',
-    genre: 'Comedy',
-    hostName: 'CineClub Main',
-    hostEmail: 'alex@cineclub.app',
-    isCommunity: false,
-    description: 'The gang returns to the game with unexpected avatars.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video113/v4/7b/22/8c/7b228c88-3f2b-3f3f-2231-c849f834e70e/contsched.dsmvudxz.lsr/400x600bb.jpg',
-    fallbackPoster: makeSvgPoster('Jumanji', 'Comedy • Adventure', '#134e5e', '#71b280'),
-    schedules: [
-      { day: 'tomorrow', time: '16:00', label: 'Tomorrow 16:00' },
-      { day: 'weekend', time: '18:00', label: 'Sun 18:00' },
-    ],
-    createdAt: '2026-12-26T12:15:00Z',
-  },
-  {
-    id: 'm-aquaman',
-    title: 'Aquaman',
-    genre: 'Action',
-    hostName: 'CineClub Main',
-    hostEmail: 'alex@cineclub.app',
-    isCommunity: false,
-    description: 'Arthur Curry claims his rightful place as king of Atlantis.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/a7/f8/d2/a7f8d238-88f4-4c6c-0046-47c3e4c36d45/contsched.qfjxjzmk.lsr/400x600bb.jpg',
-    fallbackPoster: makeSvgPoster('Aquaman', 'Action • Fantasy', '#0f2027', '#2c5364'),
-    schedules: [{ day: 'weekend', time: '19:00', label: 'Sat 19:00' }],
-    createdAt: '2026-12-26T12:20:00Z',
-  },
-  {
-    id: 'm-spiderverse',
-    title: 'Into the Spider-Verse',
-    genre: 'Animation',
-    hostName: 'Maya Lin',
-    hostEmail: 'maya@cineclub.app',
-    isCommunity: true,
-    description: 'Member-hosted screening with post-credits animation discussion.',
-    poster:
-      'https://is1-ssl.mzstatic.com/image/thumb/Video114/v4/7c/a0/9c/7ca09c51-6b80-a7d2-71c5-58a02e9f8831/contsched.hxzqkmyb.lsr/400x600bb.jpg',
-    fallbackPoster: makeSvgPoster('Spider-Verse', 'Animation • Event', '#4a00e0', '#8e2de2'),
-    schedules: [
-      { day: 'today', time: '21:00', label: 'Today 21:00' },
-      { day: 'weekend', time: '15:30', label: 'Sat 15:30' },
-    ],
-    createdAt: '2026-12-26T12:25:00Z',
   },
 ];

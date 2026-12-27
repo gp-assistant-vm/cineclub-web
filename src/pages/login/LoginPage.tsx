@@ -1,60 +1,90 @@
-import { useState, type FormEvent } from 'react';
-import { Film, MailCheck, Sparkles } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Film, KeyRound, MailCheck, UserCheck } from 'lucide-react';
 import { Button, Card, StatusStamp, Text, TextInput } from '~/components';
-import { grantDemoInvite, isSupabaseConfigured, loginWithInvitation } from '~/services';
+import {
+  completeInvitedProfile,
+  isSupabaseConfigured,
+  loginWithEmailPassword,
+  lookupInviteToken,
+} from '~/services';
 import type { UserProfile } from '~/types';
 
 export interface LoginPageProps {
   onLoginSuccess: (user: UserProfile) => void;
 }
 
-const DEMO_INVITES = [
-  { name: 'Alex Rivera', email: 'alex@cineclub.app' },
-  { name: 'Maya Lin', email: 'maya@cineclub.app' },
-  { name: 'Sam Torres', email: 'sam@cineclub.app' },
-];
-
 export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
+  const [mode, setMode] = useState<'login' | 'onboard'>('login');
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('invite');
+    if (!token) return;
+
+    setLoading(true);
+    lookupInviteToken(token).then((res) => {
+      setLoading(false);
+      if (res.ok && res.email) {
+        setEmail(res.email);
+        if (res.fullName) setFullName(res.fullName);
+        if (res.status === 'active') {
+          setMode('login');
+          setInfo('Your account is already active. Sign in with your password.');
+        } else {
+          setMode('onboard');
+          setInfo('Invitation verified! Complete your profile and create a password.');
+        }
+      } else {
+        setError(res.error || 'Invalid invitation link.');
+      }
+    });
+  }, []);
+
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    setInfo('');
     setLoading(true);
-    const res = await loginWithInvitation(email, name);
+    const res = await loginWithEmailPassword(email, password);
     setLoading(false);
-    if (res.ok && res.user) {
-      onLoginSuccess(res.user);
-    } else {
-      setError(res.error || 'Unable to sign in.');
-    }
-  };
 
-  const handleQuickDemo = async (demo: { name: string; email: string }) => {
-    setError('');
-    setLoading(true);
-    const res = await loginWithInvitation(demo.email, demo.name);
-    setLoading(false);
-    if (res.ok && res.user) {
-      onLoginSuccess(res.user);
-    } else {
-      setError(res.error || 'Unable to sign in.');
-    }
-  };
-
-  const handleGrantDemo = async () => {
-    if (!email.trim()) {
-      setError('Enter an email address first to grant a demo invite.');
+    if (res.needsOnboarding && res.email) {
+      setEmail(res.email);
+      setMode('onboard');
+      setInfo('First time signing in! Complete your profile and set a password.');
       return;
     }
-    grantDemoInvite(email);
-    const displayName = name.trim() || email.split('@')[0];
-    const res = await loginWithInvitation(email, displayName);
+
     if (res.ok && res.user) {
       onLoginSuccess(res.user);
+    } else {
+      setError(res.error || 'Unable to sign in.');
+    }
+  };
+
+  const handleOnboard = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    const res = await completeInvitedProfile({ email, fullName, password });
+    setLoading(false);
+
+    if (res.ok && res.user) {
+      window.history.replaceState({}, '', window.location.pathname);
+      onLoginSuccess(res.user);
+    } else {
+      setError(res.error || 'Could not complete profile.');
     }
   };
 
@@ -67,82 +97,135 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
             <Text variant="h2">CineClub</Text>
           </div>
           <StatusStamp
-            label={isSupabaseConfigured ? 'SUPABASE CONNECTED' : 'DEMO ALLOWLIST'}
+            label={isSupabaseConfigured ? 'SUPABASE CONNECTED' : 'DEMO MODE'}
             tone={isSupabaseConfigured ? 'sage' : 'accent'}
           />
         </div>
 
-        <Text variant="eyebrow" accent style={{ marginBottom: '4px' }}>
-          INVITE-ONLY SCREENINGS
-        </Text>
-        <Text variant="h1" style={{ marginBottom: '6px' }}>
-          Sign in by Invitation
-        </Text>
-        <Text variant="body" muted style={{ marginBottom: '18px' }}>
-          Enter your invited email to reserve theater seats, download PDF passes, and post movie events.
-        </Text>
+        {mode === 'login' ? (
+          <>
+            <Text variant="eyebrow" accent style={{ marginBottom: '4px' }}>
+              INVITE-ONLY SCREENINGS
+            </Text>
+            <Text variant="h1" style={{ marginBottom: '6px' }}>
+              Member Sign In
+            </Text>
+            <Text variant="body" muted style={{ marginBottom: '18px' }}>
+              Sign in with your invited email. First-time invitees will be guided to complete their profile.
+            </Text>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <TextInput
-            label="Invited Email"
-            type="email"
-            required
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <TextInput
-            label="Display Name"
-            type="text"
-            required
-            placeholder="e.g. Alex Rivera"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
+            {info && (
+              <div style={{ marginBottom: '12px' }}>
+                <StatusStamp label={info} tone="sage" />
+              </div>
+            )}
 
-          {error && (
-            <div className="cc-error-box" role="alert">
-              {error}
-            </div>
-          )}
+            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <TextInput
+                label="Invited Email"
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <TextInput
+                label="Password"
+                type="password"
+                placeholder="Leave blank if first time accepting invite"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
 
-          <Button
-            type="submit"
-            title={loading ? 'Checking invitation...' : 'Enter CineClub'}
-            fullWidth
-            disabled={loading}
-            icon={<MailCheck size={18} />}
-          />
+              {error && (
+                <div className="cc-error-box" role="alert">
+                  {error}
+                </div>
+              )}
 
-          {!isSupabaseConfigured && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="s"
-              title="Grant Demo Invite for This Email"
-              fullWidth
-              onClick={handleGrantDemo}
-              icon={<Sparkles size={15} />}
-            />
-          )}
-        </form>
+              <Button
+                type="submit"
+                title={loading ? 'Signing in...' : 'Sign In'}
+                fullWidth
+                disabled={loading}
+                icon={<KeyRound size={17} />}
+              />
+            </form>
+          </>
+        ) : (
+          <>
+            <Text variant="eyebrow" accent style={{ marginBottom: '4px' }}>
+              ACCEPT INVITATION
+            </Text>
+            <Text variant="h1" style={{ marginBottom: '6px' }}>
+              Complete Your Profile
+            </Text>
+            <Text variant="body" muted style={{ marginBottom: '16px' }}>
+              Set your display name and password for <strong>{email}</strong>.
+            </Text>
 
-        <div className="cc-demo-divider">
-          <span>Quick Switch Invited Members</span>
-        </div>
+            {info && (
+              <div style={{ marginBottom: '12px' }}>
+                <StatusStamp label={info} tone="sage" />
+              </div>
+            )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {DEMO_INVITES.map((d) => (
-            <button
-              key={d.email}
-              type="button"
-              className="cc-filter-pill"
-              onClick={() => handleQuickDemo(d)}
-            >
-              {d.name}
-            </button>
-          ))}
-        </div>
+            <form onSubmit={handleOnboard} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <TextInput
+                label="Full Name"
+                type="text"
+                required
+                placeholder="e.g. Alex Rivera"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+              <TextInput
+                label="Create Password"
+                type="password"
+                required
+                minLength={6}
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <TextInput
+                label="Confirm Password"
+                type="password"
+                required
+                minLength={6}
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+
+              {error && (
+                <div className="cc-error-box" role="alert">
+                  {error}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                title={loading ? 'Activating...' : 'Activate & Enter CineClub'}
+                fullWidth
+                disabled={loading}
+                icon={<UserCheck size={17} />}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="s"
+                title="Back to Sign In"
+                fullWidth
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+                icon={<MailCheck size={15} />}
+              />
+            </form>
+          </>
+        )}
       </Card>
     </div>
   );
