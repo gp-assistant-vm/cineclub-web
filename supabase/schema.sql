@@ -50,3 +50,8 @@ values
   ('maya@cineclub.app', 'system'),
   ('sam@cineclub.app', 'system')
 on conflict (email) do nothing;
+
+grant usage on schema public to anon, authenticated;
+grant all on table public.invited_emails to anon, authenticated;
+grant all on table public.movie_events to anon, authenticated;
+grant all on table public.reservations to anon, authenticated;
