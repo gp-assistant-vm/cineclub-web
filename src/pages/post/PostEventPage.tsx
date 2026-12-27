@@ -146,7 +146,7 @@ export const PostEventPage = ({ user, existingMovies = [], onCreated, onCancel }
                   if (!title.trim()) setTitle(item.title);
                 }}
               >
-                <img src={item.url} alt={item.title} />
+                <img src={item.url} alt={item.title} title={item.title} />
               </button>
             ))}
           </div>

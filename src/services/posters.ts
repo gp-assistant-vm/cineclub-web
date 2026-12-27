@@ -61,8 +61,20 @@ export async function searchWebPosters(query: string): Promise<PosterResult[]> {
   if (!trimmed) return SUGGESTED_POSTERS;
 
   try {
+    const apiRes = await fetch(`/api/search-posters?q=${encodeURIComponent(trimmed)}`);
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      if (Array.isArray(apiData.results) && apiData.results.length > 0) {
+        return apiData.results;
+      }
+    }
+  } catch {
+    // fallback to direct iTunes search
+  }
+
+  try {
     const res = await fetch(
-      `https://itunes.apple.com/search?term=${encodeURIComponent(trimmed)}&country=us&limit=15`,
+      `https://itunes.apple.com/search?term=${encodeURIComponent(trimmed)}&country=us&limit=50`,
     );
     const data = await res.json();
     const results: PosterResult[] = (data.results || [])
